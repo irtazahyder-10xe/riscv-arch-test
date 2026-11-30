@@ -322,4 +322,11 @@ def make_exceptionssm(test_data: TestData) -> list[TestChunk]:
         tc.code.extend(_generate_medeleg_msu_tests(test_data, mode_tag, priv_mode))
         tc.code.append("#endif // S_SUPPORTED")
         test_chunks.append(test_data.end_test_chunk())
+
+    # TRAP_SIGUPD_COUNT is a capacity.  A testcase can record more than one
+    # trap because the medeleg sweeps repeat the misaligned load/store patterns
+    # for each delegation value, so use a conservative multiple of the per-chunk
+    # testcase count.  Over-allocation only costs signature memory.
+    for chunk in test_chunks:
+        chunk.trap_sigupd_count = 4 * chunk.num_testcases
     return test_chunks
