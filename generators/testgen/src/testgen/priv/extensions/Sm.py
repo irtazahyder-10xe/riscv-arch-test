@@ -2195,3 +2195,31 @@ def make_sm_zicntr_h(test_data: TestData) -> list[TestChunk]:
     tc.code.extend(htimedelta_tests(test_data, _ZICNTR_H_CG, "M"))
     test_chunks.append(test_data.end_test_chunk())
     return test_chunks
+
+
+@add_priv_test_generator(
+    "Sm",
+    required_extensions=["Sm"],
+    extra_defines=["#define BOOT_TO_MMODE"],
+)
+def make_sm_mcsr(test_data: TestData) -> list[TestChunk]:
+    """Generate the Sm machine-CSR subset used by the combined Exceptions+CSR test.
+
+    This is intentionally narrower than make_sm: it keeps the M-mode counter
+    and machine CSR access/walk tests and omits mcause, mstatus.SD, priv
+    instructions, xret and the sfence tests.
+    """
+    test_chunks: list[TestChunk] = []
+
+    tc = test_data.begin_test_chunk("mcsr_cntr")
+    tc.code.extend(_generate_mcsr_cntr_tests(test_data))
+    test_chunks.append(test_data.end_test_chunk())
+
+    _generate_mcsr_tests(test_data, test_chunks)
+
+    # TRAP_SIGUPD_COUNT is a capacity.  Every machine-CSR access testcase can
+    # produce one trap-signature record, so use the per-chunk testcase count as
+    # the bound.  Over-allocation only costs signature memory.
+    for chunk in test_chunks:
+        chunk.trap_sigupd_count = chunk.num_testcases
+    return test_chunks
