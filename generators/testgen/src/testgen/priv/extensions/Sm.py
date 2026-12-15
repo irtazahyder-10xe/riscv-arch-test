@@ -1681,13 +1681,14 @@ def _generate_mcsr_cntr_tests(test_data: TestData) -> list[str]:
             f"csrw minstret, x{r_temp}            # Set minstret to its maximum value",
             "nop",
             f"csrr x{r_val}, minstret             # Read minstret after wraparound",
+            f"LI(x{r_counter}, 4096)              # wrap threshold",
+            f"sltu x{r_val}, x{r_val}, x{r_counter}  # pass if minstret wrapped to a small value",
             "#if __riscv_xlen == 32",
             f"csrr x{r_val2}, minstreth           # Read upper 32 bits after wraparound",
+            f"sltiu x{r_val2}, x{r_val2}, 1        # pass if upper 32 bits wrapped to zero",
+            f"and x{r_val}, x{r_val}, x{r_val2}    # pass only if both wraparound conditions are met",
             "#endif",
             write_sigupd(r_val, test_data),
-            "#if __riscv_xlen == 32",
-            write_sigupd(r_val2, test_data),
-            "#endif",
             "",
         ]
     )
